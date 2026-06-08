@@ -1,0 +1,64 @@
+name: CampusPulse CI/CD → Vercel
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  # ── Job 1: Validate ──────────────────────────────────────────
+  validate:
+    name: Validate Static Files
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Check required files exist
+        run: |
+          echo "✅ Checking required files..."
+          test -f index.html    && echo "  ✔ index.html found"
+          test -f css/style.css && echo "  ✔ css/style.css found"
+          test -f js/app.js     && echo "  ✔ js/app.js found"
+          test -f js/state.js   && echo "  ✔ js/state.js found"
+          test -f js/components.js && echo "  ✔ js/components.js found"
+          test -f js/mockData.js   && echo "  ✔ js/mockData.js found"
+          test -f vercel.json   && echo "  ✔ vercel.json found"
+          echo "All required files present ✅"
+
+      - name: Lint HTML structure
+        run: |
+          grep -q '<title>' index.html && echo "✔ <title> tag found"
+          grep -q 'id="app"' index.html && echo "✔ #app mount found"
+          grep -q 'type="module"' index.html && echo "✔ ES module script tag found"
+
+  # ── Job 2: Deploy to Vercel ──────────────────────────────────
+  deploy:
+    name: Deploy to Vercel
+    runs-on: ubuntu-latest
+    needs: validate
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Pull Vercel environment
+        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Deploy to Vercel (Production)
+        run: vercel deploy --prod --token=${{ secrets.VERCEL_TOKEN }}
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}

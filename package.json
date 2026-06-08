@@ -1,0 +1,14 @@
+{
+  "name": "campuspulse",
+  "version": "1.0.0",
+  "description": "CampusPulse MVP – static SPA for University of Ibadan events",
+  "scripts": {
+    "dev": "npx http-server ./ -p 8080 -c-1",
+    "start": "npm run dev"
+  },
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  },
+  "author": "",
+  "license": "MIT"
+}
