@@ -1,0 +1,404 @@
+/* =============================================
+   CAMPUSPULSE – STORIES BAR (Instagram-style)
+   ============================================= */
+
+/* ── Stories Row ── */
+.stories-bar {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 10px 0 14px;
+    position: relative;
+}
+
+.stories-scroll {
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    padding: 4px 16px 4px 16px;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    flex: 1;
+}
+.stories-scroll::-webkit-scrollbar { display: none; }
+
+.stories-more-btn {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+    font-size: 0.8rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 8px;
+    transition: background var(--transition);
+}
+.stories-more-btn:hover { background: var(--bg-card); }
+
+/* ── Individual Story Bubble ── */
+.story-bubble {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    flex-shrink: 0;
+    scroll-snap-align: start;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* Gradient ring (unviewed) */
+.story-ring {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    padding: 3px;
+    background: linear-gradient(135deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+    transition: transform 0.18s ease;
+}
+.story-ring:active { transform: scale(0.93); }
+
+/* Viewed = grey ring */
+.story-bubble.viewed .story-ring {
+    background: var(--text-3);
+}
+
+/* Inner white gap + avatar */
+.story-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: var(--bg);          /* creates the white/dark gap */
+    padding: 2px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.story-avatar {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+}
+
+/* Fallback initials avatar */
+.story-avatar-init {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: var(--primary-dim);
+    color: var(--primary-light);
+    font-weight: 700;
+    font-size: 1.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+}
+
+/* Username label */
+.story-name {
+    font-size: 0.72rem;
+    color: var(--text-2);
+    max-width: 68px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: center;
+    font-family: var(--font-body);
+}
+
+/* ── Story Viewer Overlay ── */
+.story-viewer-overlay {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+
+.story-viewer-header {
+    position: absolute;
+    top: 0;
+    left: 0; right: 0;
+    padding: 48px 16px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.7), transparent);
+    z-index: 2;
+}
+
+.story-viewer-progress-bars {
+    display: flex;
+    gap: 4px;
+    position: absolute;
+    top: 12px;
+    left: 12px; right: 12px;
+}
+
+.story-progress-bar {
+    flex: 1;
+    height: 2px;
+    background: rgba(255,255,255,0.35);
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.story-progress-fill {
+    height: 100%;
+    background: #fff;
+    width: 0%;
+    transition: none;
+}
+.story-progress-fill.done { width: 100%; }
+.story-progress-fill.animating {
+    animation: progressAnim 5s linear forwards;
+}
+@keyframes progressAnim { from { width: 0% } to { width: 100% } }
+
+.story-viewer-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #fff;
+}
+.story-viewer-avatar-init {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.story-viewer-username {
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.9rem;
+    flex: 1;
+}
+
+.story-viewer-time {
+    color: rgba(255,255,255,0.6);
+    font-size: 0.75rem;
+}
+
+.story-viewer-close {
+    background: none;
+    border: none;
+    color: #fff;
+    font-size: 1.3rem;
+    cursor: pointer;
+    padding: 4px;
+    line-height: 1;
+}
+
+.story-viewer-media {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    max-height: 100vh;
+}
+
+.story-viewer-tap-left,
+.story-viewer-tap-right {
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 40%;
+    z-index: 3;
+    cursor: pointer;
+}
+.story-viewer-tap-left  { left: 0; }
+.story-viewer-tap-right { right: 0; }
+
+/* ── "Add Story" bubble (first item) ── */
+.story-add-ring {
+    background: var(--primary-dim);
+    border: 2px dashed var(--primary-light);
+}
+.story-add-inner {
+    background: transparent;
+    font-size: 1.6rem;
+    color: var(--primary-light);
+}
+
+
+/* =============================================
+   CAMPUSPULSE – MAP PAGE (3D campus style)
+   ============================================= */
+
+.map-page {
+    position: relative;
+    height: calc(100vh - var(--top-bar-h) - var(--bottom-nav-h));
+    overflow: hidden;
+}
+#global-map { width: 100%; height: 100%; }
+
+/* Leaflet base override — warm campus green */
+.leaflet-container { background: #e8efe4; font-family: var(--font-body); }
+
+/* ── Top search bar ── */
+.map-top-bar {
+    position: absolute;
+    top: 12px; left: 12px; right: 12px;
+    z-index: 900;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+.map-search-pill {
+    flex: 1;
+    background: rgba(255,255,255,0.97);
+    border-radius: 24px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.18);
+}
+.map-search-pill input {
+    flex: 1; border: none; background: transparent;
+    font-size: 0.88rem; color: #1a1a2e; outline: none;
+    font-family: var(--font-body);
+}
+.map-search-pill input::placeholder { color: #999; }
+.map-search-pill i { color: #888; font-size: 0.9rem; }
+
+/* ── Category chips ── */
+.map-chips {
+    position: absolute;
+    top: 64px; left: 0; right: 0;
+    z-index: 900;
+    display: flex;
+    gap: 8px;
+    padding: 0 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.map-chips::-webkit-scrollbar { display: none; }
+.map-chip {
+    flex-shrink: 0;
+    background: rgba(255,255,255,0.95);
+    border: none; border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 0.78rem; font-weight: 600; color: #444;
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    transition: all 0.18s ease;
+    white-space: nowrap;
+    font-family: var(--font-body);
+}
+.map-chip.active, .map-chip:hover { background: var(--primary); color: #fff; }
+
+/* ── Bottom drawer ── */
+.map-event-drawer {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    z-index: 900;
+    padding: 12px 12px 20px;
+    background: linear-gradient(to top, rgba(255,255,255,0.98) 65%, transparent);
+}
+.map-drawer-label {
+    font-size: 0.75rem; font-weight: 700;
+    color: #555; text-transform: uppercase;
+    letter-spacing: 0.06em; margin-bottom: 10px; padding-left: 4px;
+}
+.map-cards-scroll {
+    display: flex; gap: 10px;
+    overflow-x: auto; scrollbar-width: none;
+    padding-bottom: 4px;
+}
+.map-cards-scroll::-webkit-scrollbar { display: none; }
+.map-event-card {
+    flex-shrink: 0; width: 190px;
+    background: #fff; border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.map-event-card:active { transform: scale(0.97); }
+.map-event-card.highlighted { box-shadow: 0 0 0 3px var(--primary), 0 6px 20px rgba(234,88,12,0.3); }
+.map-event-card img { width: 100%; height: 88px; object-fit: cover; display: block; }
+.map-event-card-body { padding: 10px 12px; }
+.map-event-card-title {
+    font-size: 0.82rem; font-weight: 700; color: #1a1a2e;
+    margin-bottom: 3px; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+    font-family: var(--font-display);
+}
+.map-event-card-meta { font-size: 0.72rem; color: #888; display: flex; align-items: center; gap: 4px; }
+.map-event-card-badge {
+    display: inline-block;
+    background: rgba(234,88,12,0.1); color: #EA580C;
+    font-size: 0.65rem; font-weight: 700;
+    padding: 2px 8px; border-radius: 10px; margin-top: 4px;
+}
+
+/* ── Custom markers ── */
+.map-marker-wrap { position: relative; }
+.map-marker-pin {
+    width: 34px; height: 34px;
+    background: var(--primary, #EA580C); color: #fff;
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 12px rgba(234,88,12,0.5);
+    border: 2.5px solid #fff;
+}
+.map-marker-pin i { transform: rotate(45deg); font-size: 0.8rem; }
+.map-marker-pulse {
+    position: absolute;
+    width: 50px; height: 50px;
+    border-radius: 50%;
+    background: rgba(234,88,12,0.18);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -60%);
+    animation: mPulse 2s infinite;
+    pointer-events: none;
+}
+@keyframes mPulse {
+    0%   { transform: translate(-50%,-60%) scale(0.4); opacity:1; }
+    100% { transform: translate(-50%,-60%) scale(2.2); opacity:0; }
+}
+
+/* Leaflet popup */
+.leaflet-popup-content-wrapper {
+    border-radius: 14px !important;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.16) !important;
+    overflow: hidden; padding: 0 !important;
+}
+.leaflet-popup-content { margin: 0 !important; }
+.leaflet-popup-tip-container { display: none; }
+.cp-popup { padding: 12px 16px; min-width: 170px; }
+.cp-popup h4 { font-size: 0.85rem; font-weight: 700; color: #1a1a2e; margin-bottom: 3px; }
+.cp-popup p  { font-size: 0.74rem; color: #666; margin: 0 0 6px; }
+.cp-popup .cp-popup-btn {
+    display: block; width: 100%;
+    background: var(--primary); color: #fff;
+    border: none; border-radius: 8px;
+    padding: 7px; font-size: 0.78rem; font-weight: 600;
+    cursor: pointer; text-align: center;
+    font-family: var(--font-body);
+}

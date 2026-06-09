@@ -10,9 +10,8 @@ export function getEventCardHTML(event, isInterested) {
 
     return `
         <div class="event-card glass-panel" data-id="${event.id}">
-            <div class="event-flyer" style="background-image: url('${event.flyer}')">
-                <span class="event-category-badge">${event.category}</span>
-            </div>
+            <img class="event-flyer lazy" data-src='${event.flyer}' alt='Flyer'>
+            <span class="event-category-badge">${event.category}</span>
             <div class="event-card-content">
                 <div class="event-card-date">${dateFormatted} • ${event.time}</div>
                 <h3 class="event-card-title">${event.title}</h3>
@@ -344,11 +343,92 @@ export function getDashboardHTML(organizerName, events = []) {
     `;
 }
 
-// Spinner overlay helper
+// UI Component templates for new features
+export function getMapHTML() {
+    return `
+        <div class="map-page" style="height: 80vh;">
+            <div id="global-map" style="width: 100%; height: 100%;"></div>
+        </div>
+    `;
+}
+
+export function getStoriesHTML() {
+    // Retrieve media posts from state (media posts stored in localStorage)
+    const posts = JSON.parse(localStorage.getItem('campuspulse_media_posts') || '[]');
+    // Filter to last 24h
+    const now = Date.now();
+    const recent = posts.filter(p => now - p.timestamp < 24 * 60 * 60 * 1000);
+    if (recent.length === 0) {
+        return `<p style="text-align:center; margin-top: 2rem; color: var(--text-secondary);">No recent stories.</p>`;
+    }
+    const slides = recent.map(p => {
+        if (p.type.startsWith('image')) {
+            return `<img src="${p.data}" alt="Story" style="width:100%; height:auto;"/>`;
+        } else if (p.type.startsWith('video')) {
+            return `<video src="${p.data}" controls style="width:100%; height:auto;"></video>`;
+        }
+        return '';
+    }).join('\n');
+    return `
+        <div class="stories-carousel" style="max-width:600px; margin:auto;">
+            <div class="carousel-inner">
+                ${slides}
+            </div>
+        </div>
+    `;
+}
+
+export function getMediaWallHTML() {
+    return `
+        <div class="media-wall" style="max-width:800px; margin:auto;">
+            <h2>Media Wall (24h expiry)</h2>
+            <div class="image-upload-wrapper" id="media-upload-zone" style="border:2px dashed var(--border-color); padding:20px; text-align:center; margin-bottom:20px;">
+                <i class="fa-regular fa-image" style="font-size:2rem; color: var(--text-muted); display:block; margin-bottom:8px;"></i>
+                <span style="color:var(--text-secondary); font-size:0.9rem;">Click to upload or drag & drop (images/videos)</span>
+                <input type="file" id="media-file-input" accept="image/*,video/*" style="display:none;">
+                <div id="media-preview" style="margin-top:10px;"></div>
+            </div>
+            <div id="media-posts-container"></div>
+        </div>
+    `;
+}
+
+export function getOrgListHTML() {
+    const orgs = window.ORGANIZATIONS || [];
+    const rows = orgs.map(o => `
+        <tr>
+            <td>${o.name}</td>
+            <td>${o.category}</td>
+            <td>${o.address}</td>
+            <td>${o.distance} km</td>
+        </tr>`).join('');
+    return `
+        <div class="org-list" style="max-width:900px; margin:auto;">
+            <h2>Organizations around University of Ibadan</h2>
+            <table style="width:100%; border-collapse:collapse;">
+                <thead style="background:var(--primary-light); color:var(--text-primary);">
+                    <tr>
+                        <th>Name</th><th>Category</th><th>Address</th><th>Distance</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${rows}
+                </tbody>
+            </table>
+        </div>
+    `;
+}
+
+// Existing exports remain unchanged.
+
 export function getSpinnerHTML() {
     const el = document.createElement('div');
     el.className = 'spinner-overlay';
     el.id = 'app-spinner';
     el.innerHTML = '<div class="spinner"></div>';
     return el;
+}
+
+export function getOrganizationsHTML() {
+    return getOrgListHTML();
 }

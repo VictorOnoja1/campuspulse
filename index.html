@@ -2,121 +2,82 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
-    <!-- SEO Optimization -->
-    <title>CampusPulse | Ibadan Student Events &amp; Campus Life</title>
-    <meta name="description" content="CampusPulse is the premier student platform for Ibadan. Discover campus parties, tech events, fellowships, sports, and departmental activities across all universities in Ibadan.">
-    <meta name="keywords" content="University of Ibadan, UI events, campus life, student platform, Nigerian students, student activities, LAUTECH, Ibadan universities">
-    <meta name="author" content="CampusPulse Team">
-    
-    <!-- Open Graph (Social Sharing) -->
-    <meta property="og:title" content="CampusPulse - Everything happening on Ibadan campuses, in one app">
-    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#07090E">
+
+    <title>CampusPulse | Ibadan Campus Events</title>
+    <meta name="description" content="Discover campus parties, tech events, fellowships and sports across all universities in Ibadan.">
+
     <!-- Stylesheets -->
     <link rel="stylesheet" href="./css/style.css">
-    
-    <!-- FontAwesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="preload" href="./css/extra.css" as="style" onload="this.rel='stylesheet'">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" />
 </head>
 <body>
 
+    <!-- ── Mobile App Shell ── -->
     <div id="app-container">
-        <!-- Persistent Left Sidebar -->
-        <aside class="sidebar">
-            <div class="sidebar-logo">
-                <span class="logo-icon"><i class="fa-solid fa-graduation-cap"></i></span>
-                <span>CampusPulse</span>
-                <span class="logo-badge">IBD</span>
-            </div>
-            
-            <!-- MENU Section -->
-            <div class="sidebar-section">
-                <span class="sidebar-label">Menu</span>
-                <a href="#/feed" class="sidebar-item active" id="sidebar-menu-events" aria-label="Go to Events Feed">
-                    <i class="fa-regular fa-calendar-days"></i>
-                    <span>Events</span>
-                </a>
-                <a href="#/discussions" class="sidebar-item" id="sidebar-menu-discussions" aria-label="Go to Discussions Feed">
-                    <i class="fa-regular fa-comments"></i>
-                    <span>Discussions</span>
-                </a>
-                <a href="#/create-event" class="sidebar-item" id="sidebar-menu-post" aria-label="Create new event">
-                    <i class="fa-regular fa-square-plus"></i>
-                    <span>Post Event</span>
-                </a>
-            </div>
-            
-            <!-- CATEGORIES Section -->
-            <div class="sidebar-section">
-                <span class="sidebar-label">Categories</span>
-                <div class="category-item active" data-category="All" id="category-sidebar-all">All</div>
-                <div class="category-item" data-category="Parties" id="category-sidebar-party">🪩 Party</div>
-                <div class="category-item" data-category="Tech" id="category-sidebar-tech">💻 Tech</div>
-                <div class="category-item" data-category="Fellowships" id="category-sidebar-fellowship">🙏 Fellowship</div>
-                <div class="category-item" data-category="Sports" id="category-sidebar-sports">⚽ Sports</div>
-                <div class="category-item" data-category="Seminars" id="category-sidebar-seminar">📚 Seminar</div>
-            </div>
-        </aside>
 
-        <!-- Right Hand Workspace Wrapper -->
-        <div class="main-wrapper">
-            <!-- Top Navigation Header -->
-            <header>
-                <div class="top-nav-links">
-                    <!-- Hamburger for mobile -->
-                    <button class="hamburger" id="hamburger-btn" aria-label="Toggle menu">
-                        <span></span><span></span><span></span>
-                    </button>
-                    <a href="#/feed" class="nav-link active" id="header-nav-events">Events</a>
-                    <a href="#/discussions" class="nav-link" id="header-nav-discussions">Discussions</a>
-                    <button class="btn btn-outline btn-sm" id="header-post-event-btn">Post Event</button>
-                </div>
-                
-                <!-- Dynamic Profile + Theme Toggle -->
-                <div style="display:flex;align-items:center;gap:10px;">
-                    <button class="theme-toggle" id="theme-toggle-btn" aria-label="Toggle light/dark mode" title="Toggle theme">
-                        <i class="fa-regular fa-sun"></i>
-                    </button>
-                    <div id="user-nav-widget">
-                        <div class="user-profile-badge" style="opacity: 0.5;">
-                            <div class="user-profile-avatar">U</div>
-                            <span class="user-profile-name">Loading...</span>
-                        </div>
-                    </div>
-                </div>
-            </header>
+        <!-- Top App Bar -->
+        <header id="top-bar">
+            <div class="top-bar-left">
+                <span class="app-logo"><i class="fa-solid fa-graduation-cap"></i> CampusPulse</span>
+            </div>
+            <div class="top-bar-right">
+                <button class="icon-btn" id="theme-toggle-btn" aria-label="Toggle theme">
+                    <i class="fa-regular fa-sun"></i>
+                </button>
+                <div id="user-nav-widget"></div>
+            </div>
+        </header>
 
-            <!-- Dynamic Workspace Content Area -->
-            <main id="app" role="main">
-                <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 50vh;">
-                    <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 2.5rem; color: var(--primary); margin-bottom: 16px;"></i>
-                    <p style="color: var(--text-secondary); font-size: 0.95rem;">Refreshing Campus Connect Workspace...</p>
-                </div>
-            </main>
-            
-            <footer>
-                <div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px;">
-                    <p>&copy; 2026 CampusPulse &mdash; Built for students across Ibadan.</p>
-                    <p style="font-size: 0.75rem; color: rgba(255,255,255,0.25);">Connecting campuses, one event at a time.</p>
-                </div>
-            </footer>
-        </div>
+        <!-- Scrollable Content Area -->
+        <main id="app" role="main">
+            <div class="page-loader">
+                <i class="fa-solid fa-circle-notch fa-spin"></i>
+            </div>
+        </main>
+
+        <!-- Bottom Navigation Bar -->
+        <nav id="bottom-nav" aria-label="Main navigation">
+            <button class="nav-tab active" id="tab-feed" data-view="feed" aria-label="Events">
+                <i class="fa-regular fa-calendar-days"></i>
+                <span>Events</span>
+            </button>
+            <button class="nav-tab" id="tab-map" data-view="map" aria-label="Map">
+                <i class="fa-solid fa-map-location-dot"></i>
+                <span>Map</span>
+            </button>
+            <button class="nav-tab nav-tab-post" id="tab-post" data-view="create-event" aria-label="Post Event">
+                <i class="fa-solid fa-plus"></i>
+            </button>
+            <button class="nav-tab" id="tab-media" data-view="media" aria-label="Media">
+                <i class="fa-solid fa-images"></i>
+                <span>Media</span>
+            </button>
+            <button class="nav-tab" id="tab-profile" data-view="profile" aria-label="Profile">
+                <i class="fa-regular fa-user"></i>
+                <span>Profile</span>
+            </button>
+        </nav>
     </div>
 
-    <!-- Event Details Modal (Overlay Portal) -->
-    <div id="event-modal-overlay" class="modal-overlay" aria-hidden="true" role="dialog">
-        <div class="modal-content glass-panel" id="modal-content-panel">
-            <button class="modal-close-btn" id="modal-close-btn" aria-label="Close details">
+    <!-- Event Details Bottom Sheet -->
+    <div id="event-modal-overlay" class="modal-overlay" aria-hidden="true" role="dialog" aria-modal="true">
+        <div class="modal-sheet" id="modal-content-panel">
+            <div class="sheet-handle"></div>
+            <button class="modal-close-btn" id="modal-close-btn" aria-label="Close">
                 <i class="fa-solid fa-xmark"></i>
             </button>
-            <div id="modal-inner-content">
-                <!-- Loaded dynamically on card click -->
-            </div>
+            <div id="modal-inner-content"></div>
         </div>
     </div>
 
-    <!-- Core SPA Router Module -->
     <script type="module" src="./js/app.js"></script>
 </body>
 </html>
