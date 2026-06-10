@@ -1128,7 +1128,6 @@ function renderProfile() {
     }
 
     const isOrg = ['organizer','photographer'].includes(user.role);
-    const myEvents = state.getEvents().filter(ev => ev.organizerId === user.id);
     const myRSVPs = state.getEvents().filter(ev => user.interestedEvents?.includes(ev.id));
 
     appEl.innerHTML = `
@@ -1172,7 +1171,6 @@ function renderProfile() {
     });
 }
 
-/* ──────────── DASHBOARD ──────────── */
 function renderDashboard() {
     if (!state.currentUser) { navigateTo('auth-login'); return; }
     const user = state.currentUser;
@@ -1212,119 +1210,149 @@ function renderDashboard() {
                 <button class="dash-post-btn" id="dash-create-btn">+ Post Event</button>
             </div>
 
-            <!-- Stat cards -->
-            <div class="stats-row">
-                <div class="stat-card">
-                    <div class="stat-icon"><i class="fa-solid fa-calendar-check"></i></div>
-                    <div class="stat-val">${events.length}</div>
-                    <div class="stat-lbl">Total Events</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-icon" style="background:rgba(244,63,94,0.12);color:#f43f5e"><i class="fa-solid fa-heart"></i></div>
-                    <div class="stat-val">${totalReach}</div>
-                    <div class="stat-lbl">Total RSVPs</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-icon" style="background:rgba(16,185,129,0.12);color:#10b981"><i class="fa-solid fa-chart-line"></i></div>
-                    <div class="stat-val">${avgRSVP}</div>
-                    <div class="stat-lbl">Avg RSVPs</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-icon" style="background:rgba(139,92,246,0.12);color:#8b5cf6"><i class="fa-solid fa-fire"></i></div>
-                    <div class="stat-val">${topEvent ? topEvent.interestedCount : 0}</div>
-                    <div class="stat-lbl">Best Event</div>
-                </div>
+            <!-- Dashboard Tabs -->
+            <div class="dash-tabs" id="dash-tabs">
+                <button class="dash-tab active" data-tab="events">📋 My Events</button>
+                <button class="dash-tab" data-tab="users">👥 Users & Signups</button>
             </div>
 
-            <!-- Top event spotlight -->
-            ${topEvent ? `
-            <div class="dash-section-title">🏆 Top Performing Event</div>
-            <div class="dash-spotlight" data-id="${topEvent.id}">
-                <img src="${topEvent.flyer}" alt="" class="dash-spotlight-img">
-                <div class="dash-spotlight-body">
-                    <span class="dash-spotlight-badge">${topEvent.category}</span>
-                    <div class="dash-spotlight-title">${topEvent.title}</div>
-                    <div class="dash-spotlight-meta">
-                        <i class="fa-regular fa-calendar"></i>
-                        ${new Date(topEvent.date+'T00:00:00').toLocaleDateString('en-NG',{weekday:'short',month:'short',day:'numeric'})}
+            <!-- TAB: My Events -->
+            <div id="dash-tab-events">
+                <!-- Stat cards -->
+                <div class="stats-row">
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fa-solid fa-calendar-check"></i></div>
+                        <div class="stat-val">${events.length}</div>
+                        <div class="stat-lbl">Total Events</div>
                     </div>
-                    <div class="dash-spotlight-reach">
-                        <i class="fa-solid fa-heart" style="color:#f43f5e"></i> ${topEvent.interestedCount} people interested
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background:rgba(244,63,94,0.12);color:#f43f5e"><i class="fa-solid fa-heart"></i></div>
+                        <div class="stat-val">${totalReach}</div>
+                        <div class="stat-lbl">Total RSVPs</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background:rgba(16,185,129,0.12);color:#10b981"><i class="fa-solid fa-chart-line"></i></div>
+                        <div class="stat-val">${avgRSVP}</div>
+                        <div class="stat-lbl">Avg RSVPs</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background:rgba(139,92,246,0.12);color:#8b5cf6"><i class="fa-solid fa-fire"></i></div>
+                        <div class="stat-val">${topEvent ? topEvent.interestedCount : 0}</div>
+                        <div class="stat-lbl">Best Event</div>
                     </div>
                 </div>
-            </div>` : ''}
 
-            <!-- Category breakdown -->
-            ${catBarsHTML ? `
-            <div class="dash-section-title">📊 Events by Category</div>
-            <div class="dash-card">${catBarsHTML}</div>` : ''}
+                <!-- Top event spotlight -->
+                ${topEvent ? `
+                <div class="dash-section-title">🏆 Top Performing Event</div>
+                <div class="dash-spotlight" data-id="${topEvent.id}">
+                    <img src="${topEvent.flyer}" alt="" class="dash-spotlight-img">
+                    <div class="dash-spotlight-body">
+                        <span class="dash-spotlight-badge">${topEvent.category}</span>
+                        <div class="dash-spotlight-title">${topEvent.title}</div>
+                        <div class="dash-spotlight-meta">
+                            <i class="fa-regular fa-calendar"></i>
+                            ${new Date(topEvent.date+'T00:00:00').toLocaleDateString('en-NG',{weekday:'short',month:'short',day:'numeric'})}
+                        </div>
+                        <div class="dash-spotlight-reach">
+                            <i class="fa-solid fa-heart" style="color:#f43f5e"></i> ${topEvent.interestedCount} people interested
+                        </div>
+                    </div>
+                </div>` : ''}
 
-            <!-- All your events table -->
-            <div class="dash-section-title" style="margin-top:24px;">📋 All Your Events</div>
-            ${events.length ? `
-            <div class="dash-event-list">
-                ${events.map(ev => `
-                    <div class="dash-event-item" data-id="${ev.id}">
-                        <img src="${ev.flyer}" class="dash-event-thumb" alt="">
-                        <div style="flex:1;min-width:0">
-                            <div class="d-title">${ev.title}</div>
-                            <div class="d-meta">
-                                <i class="fa-regular fa-calendar"></i>
-                                ${new Date(ev.date+'T00:00:00').toLocaleDateString('en-NG',{month:'short',day:'numeric',year:'numeric'})}
-                                &middot; ${ev.category}
+                <!-- Category breakdown -->
+                ${catBarsHTML ? `
+                <div class="dash-section-title">📊 Events by Category</div>
+                <div class="dash-card">${catBarsHTML}</div>` : ''}
+
+                <!-- All your events table -->
+                <div class="dash-section-title" style="margin-top:24px;">📋 All Your Events</div>
+                ${events.length ? `
+                <div class="dash-event-list">
+                    ${events.map(ev => `
+                        <div class="dash-event-item" data-id="${ev.id}">
+                            <img src="${ev.flyer}" class="dash-event-thumb" alt="">
+                            <div style="flex:1;min-width:0">
+                                <div class="d-title">${ev.title}</div>
+                                <div class="d-meta">
+                                    <i class="fa-regular fa-calendar"></i>
+                                    ${new Date(ev.date+'T00:00:00').toLocaleDateString('en-NG',{month:'short',day:'numeric',year:'numeric'})}
+                                    &middot; ${ev.category}
+                                </div>
                             </div>
-                        </div>
-                        <div class="dash-event-actions" style="display:flex; gap:6px; margin-right:8px;">
-                            <button class="icon-btn edit-event-btn" data-id="${ev.id}" style="width:30px; height:30px; font-size:0.75rem; border-radius:50%; background:var(--bg-elevated); border:1px solid var(--border); color:var(--text-2); cursor:pointer;" title="Edit Event">
-                                <i class="fa-solid fa-pen"></i>
-                            </button>
-                            <button class="icon-btn delete-event-btn" data-id="${ev.id}" style="width:30px; height:30px; font-size:0.75rem; border-radius:50%; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.2); color:#ef4444; cursor:pointer;" title="Delete Event">
-                                <i class="fa-solid fa-trash"></i>
-                            </button>
-                        </div>
-                        <div class="dash-event-stats">
-                            <span class="d-count">${ev.interestedCount}</span>
-                            <span class="d-count-lbl">RSVPs</span>
-                        </div>
-                    </div>`).join('')}
-            </div>` : `
-            <div class="empty-state" style="padding:30px 0">
-                <i class="fa-solid fa-calendar-xmark"></i>
-                <p>No events yet. Post your first one!</p>
-            </div>`}
+                            <div class="dash-event-actions" style="display:flex; gap:6px; margin-right:8px;">
+                                <button class="icon-btn edit-event-btn" data-id="${ev.id}" style="width:30px; height:30px; font-size:0.75rem; border-radius:50%; background:var(--bg-elevated); border:1px solid var(--border); color:var(--text-2); cursor:pointer;" title="Edit Event">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                <button class="icon-btn delete-event-btn" data-id="${ev.id}" style="width:30px; height:30px; font-size:0.75rem; border-radius:50%; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.2); color:#ef4444; cursor:pointer;" title="Delete Event">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                            <div class="dash-event-stats">
+                                <span class="d-count">${ev.interestedCount}</span>
+                                <span class="d-count-lbl">RSVPs</span>
+                            </div>
+                        </div>`).join('')}
+                </div>` : `
+                <div class="empty-state" style="padding:30px 0">
+                    <i class="fa-solid fa-calendar-xmark"></i>
+                    <p>No events yet. Post your first one!</p>
+                </div>`}
 
-            <!-- Campus activity feed -->
-            <div class="dash-section-title" style="margin-top:24px;">🌍 Live Campus Activity</div>
-            <div class="dash-card" style="padding:0;overflow:hidden;">
-                ${recentActivity.map((ev, i) => `
-                <div class="activity-row" ${i > 0 ? 'style="border-top:1px solid var(--border)"' : ''}>
-                    <div class="activity-dot"></div>
-                    <div style="flex:1;min-width:0">
-                        <div class="activity-text"><strong>${ev.organizer}</strong> posted <em>${ev.title}</em></div>
-                        <div class="activity-time">${ev.category} &middot; ${new Date(ev.date+'T00:00:00').toLocaleDateString('en-NG',{month:'short',day:'numeric'})}</div>
-                    </div>
-                    <span class="activity-badge">${ev.interestedCount} ❤️</span>
-                </div>`).join('')}
+                <!-- Campus activity feed -->
+                <div class="dash-section-title" style="margin-top:24px;">🌍 Live Campus Activity</div>
+                <div class="dash-card" style="padding:0;overflow:hidden;">
+                    ${recentActivity.map((ev, i) => `
+                    <div class="activity-row" ${i > 0 ? 'style="border-top:1px solid var(--border)"' : ''}>
+                        <div class="activity-dot"></div>
+                        <div style="flex:1;min-width:0">
+                            <div class="activity-text"><strong>${ev.organizer}</strong> posted <em>${ev.title}</em></div>
+                            <div class="activity-time">${ev.category} &middot; ${new Date(ev.date+'T00:00:00').toLocaleDateString('en-NG',{month:'short',day:'numeric'})}</div>
+                        </div>
+                        <span class="activity-badge">${ev.interestedCount} ❤️</span>
+                    </div>`).join('')}
+                </div>
+
+                <!-- Quick actions -->
+                <div class="dash-section-title" style="margin-top:24px;">⚡ Quick Actions</div>
+                <div class="dash-quick-actions">
+                    <button class="dash-qa-btn" id="qa-post"><i class="fa-solid fa-plus"></i> New Event</button>
+                    <button class="dash-qa-btn" id="qa-feed"><i class="fa-solid fa-house"></i> View Feed</button>
+                    <button class="dash-qa-btn" id="qa-map"><i class="fa-solid fa-map"></i> Campus Map</button>
+                    <button class="dash-qa-btn" id="qa-profile"><i class="fa-solid fa-user"></i> My Profile</button>
+                </div>
             </div>
 
-            <!-- Quick actions -->
-            <div class="dash-section-title" style="margin-top:24px;">⚡ Quick Actions</div>
-            <div class="dash-quick-actions">
-                <button class="dash-qa-btn" id="qa-post"><i class="fa-solid fa-plus"></i> New Event</button>
-                <button class="dash-qa-btn" id="qa-feed"><i class="fa-solid fa-house"></i> View Feed</button>
-                <button class="dash-qa-btn" id="qa-map"><i class="fa-solid fa-map"></i> Campus Map</button>
-                <button class="dash-qa-btn" id="qa-profile"><i class="fa-solid fa-user"></i> My Profile</button>
+            <!-- TAB: Users & Signups -->
+            <div id="dash-tab-users" style="display:none;">
+                <div class="admin-stats-loading" id="admin-loading">
+                    <div class="spinner" style="width:36px;height:36px;margin:40px auto;border-width:3px;"></div>
+                    <p style="text-align:center;color:var(--text-3);margin-top:8px;">Loading platform stats…</p>
+                </div>
+                <div id="admin-stats-content" style="display:none;"></div>
             </div>
 
         </div>
     `;
 
+    // Tab switching
+    document.querySelectorAll('.dash-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('.dash-tab').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            const which = tab.dataset.tab;
+            document.getElementById('dash-tab-events').style.display = which === 'events' ? '' : 'none';
+            document.getElementById('dash-tab-users').style.display  = which === 'users'  ? '' : 'none';
+            if (which === 'users') loadAdminStats();
+        });
+    });
+
+    // Events tab listeners
     document.getElementById('dash-create-btn')?.addEventListener('click', () => { editingEventId = null; navigateTo('create-event'); });
     document.getElementById('qa-post')?.addEventListener('click', () => { editingEventId = null; navigateTo('create-event'); });
     document.getElementById('qa-feed')?.addEventListener('click', () => navigateTo('feed'));
     document.getElementById('qa-map')?.addEventListener('click', () => navigateTo('map'));
     document.getElementById('qa-profile')?.addEventListener('click', () => navigateTo('profile'));
-    document.getElementById('dash-spotlight')?.addEventListener('click', () => topEvent && openModal(topEvent.id));
     document.querySelector('.dash-spotlight')?.addEventListener('click', function() { openModal(this.dataset.id); });
     
     document.querySelectorAll('.dash-event-item[data-id]').forEach(item => {

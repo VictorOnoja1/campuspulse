@@ -369,6 +369,51 @@ app.post('/api/auth/register', (req, res) => {
     res.status(201).json({ success: true, user: sessionUser });
 });
 
+// 8. Platform Stats (admin)
+app.get('/api/stats', (req, res) => {
+    const freshUsers = readJSON(USERS_FILE, INITIAL_USERS);
+    const freshEvents = readJSON(EVENTS_FILE, INITIAL_EVENTS);
+
+    const totalUsers    = freshUsers.length;
+    const students      = freshUsers.filter(u => u.role === 'student').length;
+    const organizers    = freshUsers.filter(u => u.role === 'organizer').length;
+    const photographers = freshUsers.filter(u => u.role === 'photographer').length;
+    const totalEvents   = freshEvents.length;
+    const totalRSVPs    = freshEvents.reduce((s, e) => s + (e.interestedCount || 0), 0);
+
+    // Recent signups – last 5 by id (id encodes timestamp for new signups)
+    const recentSignups = freshUsers
+        .filter(u => u.id.startsWith('std_') && !isNaN(u.id.replace('std_','')))
+        .sort((a, b) => Number(b.id.replace('std_','')) - Number(a.id.replace('std_','')))
+        .slice(0, 5)
+        .map(u => ({ id: u.id, name: u.name, email: u.email, role: u.role, campus: u.campus }));
+
+    // Category breakdown
+    const catMap = {};
+    freshEvents.forEach(ev => { catMap[ev.category] = (catMap[ev.category] || 0) + 1; });
+
+    res.json({
+        success: true,
+        stats: {
+            totalUsers, students, organizers, photographers,
+            totalEvents, totalRSVPs,
+            avgRSVPsPerEvent: totalEvents ? Math.round(totalRSVPs / totalEvents) : 0,
+            categoryBreakdown: catMap,
+            recentSignups
+        }
+    });
+});
+
+// 9. All Users list (admin — no auth for MVP; protect in production)
+app.get('/api/users', (req, res) => {
+    const freshUsers = readJSON(USERS_FILE, INITIAL_USERS);
+    const safe = freshUsers.map(u => {
+        const { password, ...rest } = u;
+        return rest;
+    });
+    res.json({ success: true, users: safe, total: safe.length });
+});
+
 // Start server
 app.listen(PORT, () => {
     console.log(`🚀 CampusPulse Backend Server running on http://localhost:${PORT}`);

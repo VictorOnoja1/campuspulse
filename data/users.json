@@ -1,0 +1,75 @@
+[
+  {
+    "id": "org_adeola",
+    "email": "adeola@ui.edu.ng",
+    "password": "password123",
+    "name": "Adeola",
+    "role": "organizer",
+    "campus": "University of Ibadan",
+    "interestedEvents": [
+      "ev_1",
+      "ev_2"
+    ]
+  },
+  {
+    "id": "std_1",
+    "email": "tobi.alade@ui.edu.ng",
+    "password": "password123",
+    "name": "Tobi Alade",
+    "role": "student",
+    "campus": "University of Ibadan",
+    "interestedEvents": [
+      "ev_2",
+      "ev_3",
+      "ev_4"
+    ]
+  },
+  {
+    "id": "std_2",
+    "email": "chioma.okeke@ui.edu.ng",
+    "password": "password123",
+    "name": "Chioma Okeke",
+    "role": "student",
+    "campus": "University of Ibadan",
+    "interestedEvents": [
+      "ev_1",
+      "ev_3",
+      "ev_5"
+    ]
+  },
+  {
+    "id": "std_3",
+    "email": "yusuf.bello@ui.edu.ng",
+    "password": "password123",
+    "name": "Yusuf Bello",
+    "role": "student",
+    "campus": "University of Ibadan",
+    "interestedEvents": [
+      "ev_1",
+      "ev_2",
+      "ev_6"
+    ]
+  },
+  {
+    "id": "std_4",
+    "email": "organizer@ui.edu.ng",
+    "password": "password123",
+    "name": "UI Tech Club Admin",
+    "role": "organizer",
+    "campus": "University of Ibadan",
+    "interestedEvents": [
+      "ev_1",
+      "ev_4",
+      "ev_6"
+    ]
+  },
+  {
+    "id": "photog_1",
+    "email": "photo@ui.edu.ng",
+    "password": "password123",
+    "name": "Kola ShotIt",
+    "role": "photographer",
+    "campus": "University of Ibadan",
+    "interestedEvents": []
+  }
+]
