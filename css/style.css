@@ -897,23 +897,6 @@ select.form-control {
 .dashboard-page h2 { font-size: 1.3rem; margin-bottom: 4px; }
 .dashboard-page > p { color: var(--text-2); font-size: 0.85rem; margin-bottom: 20px; }
 
-.stats-row {
-    display: grid;
-    grid-template-columns: repeat(3,1fr);
-    gap: 10px;
-    margin-bottom: 20px;
-}
-
-.stat-card {
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    border-radius: var(--r-md);
-    padding: 14px 10px;
-    text-align: center;
-}
-.stat-val { font-size: 1.6rem; font-weight: 800; color: var(--primary-light); }
-.stat-lbl { font-size: 0.65rem; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px; }
-
 .dash-event-list { display: flex; flex-direction: column; gap: 10px; }
 
 .dash-event-item {

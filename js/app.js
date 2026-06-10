@@ -20,9 +20,16 @@ function debounce(fn, ms) {
     let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
 }
 function toggleTheme() {
-    document.documentElement.classList.toggle('light-mode');
-    const light = document.documentElement.classList.contains('light-mode');
-    localStorage.setItem('cp_theme', light ? 'light' : 'dark');
+    const isLight = document.documentElement.classList.contains('light-mode');
+    if (isLight) {
+        document.documentElement.classList.remove('light-mode');
+        document.documentElement.classList.add('dark-mode');
+        localStorage.setItem('cp_theme', 'dark');
+    } else {
+        document.documentElement.classList.add('light-mode');
+        document.documentElement.classList.remove('dark-mode');
+        localStorage.setItem('cp_theme', 'light');
+    }
 }
 function showSpinner() {
     if (document.getElementById('app-spinner')) return;
@@ -33,10 +40,115 @@ function showSpinner() {
 }
 function hideSpinner() { document.getElementById('app-spinner')?.remove(); }
 
-/* ──────────── Restore theme ──────────── */
-if (localStorage.getItem('cp_theme') === 'light') {
-    document.documentElement.classList.add('light-mode');
+/* ── Toast notification ── */
+function showToast(msg, duration = 3000) {
+    const t = document.createElement('div');
+    t.className = 'cp-toast';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    requestAnimationFrame(() => t.classList.add('show'));
+    setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, duration);
 }
+
+/* ── Notifications ── */
+const NOTIF_KEY = 'cp_notifications';
+function getNotifs() { return JSON.parse(localStorage.getItem(NOTIF_KEY) || '[]'); }
+function saveNotifs(n) { localStorage.setItem(NOTIF_KEY, JSON.stringify(n)); }
+function addNotif(icon, title, body) {
+    const notifs = getNotifs();
+    notifs.unshift({ id: Date.now(), icon, title, body, read: false, ts: Date.now() });
+    if (notifs.length > 30) notifs.pop();
+    saveNotifs(notifs);
+    updateNotifBadge();
+}
+function updateNotifBadge() {
+    const count = getNotifs().filter(n => !n.read).length;
+    const badge = document.getElementById('notif-badge');
+    if (!badge) return;
+    badge.textContent = count > 9 ? '9+' : count;
+    badge.style.display = count > 0 ? 'flex' : 'none';
+}
+function renderNotifPanel() {
+    const existing = document.getElementById('notif-panel');
+    if (existing) { existing.remove(); return; } // toggle
+    const notifs = getNotifs();
+    // Mark all read
+    notifs.forEach(n => n.read = true);
+    saveNotifs(notifs);
+    updateNotifBadge();
+    const panel = document.createElement('div');
+    panel.id = 'notif-panel';
+    panel.className = 'notif-panel';
+    panel.innerHTML = `
+        <div class="notif-header">
+            <span>🔔 Notifications</span>
+            <button id="notif-clear" style="font-size:0.75rem;color:var(--primary);background:none;border:none;cursor:pointer;">Clear all</button>
+        </div>
+        <div class="notif-list">
+            ${notifs.length ? notifs.map(n => `
+                <div class="notif-item">
+                    <div class="notif-icon">${n.icon}</div>
+                    <div class="notif-body">
+                        <div class="notif-title">${n.title}</div>
+                        <div class="notif-desc">${n.body}</div>
+                        <div class="notif-time">${timeAgo(n.ts)}</div>
+                    </div>
+                </div>`).join('') : `<div class="notif-empty">🎉 You're all caught up!</div>`}
+        </div>
+    `;
+    document.body.appendChild(panel);
+    document.getElementById('notif-clear')?.addEventListener('click', () => {
+        saveNotifs([]);
+        updateNotifBadge();
+        panel.remove();
+    });
+    // Close when clicking outside
+    setTimeout(() => {
+        document.addEventListener('click', function outside(e) {
+            if (!panel.contains(e.target) && !e.target.closest('#notif-bell')) {
+                panel.remove();
+                document.removeEventListener('click', outside);
+            }
+        });
+    }, 100);
+}
+function timeAgo(ts) {
+    const diff = Math.floor((Date.now() - ts) / 1000);
+    if (diff < 60) return 'just now';
+    if (diff < 3600) return `${Math.floor(diff/60)}m ago`;
+    if (diff < 86400) return `${Math.floor(diff/3600)}h ago`;
+    return `${Math.floor(diff/86400)}d ago`;
+}
+// Seed some notifications for demo
+(function seedNotifs() {
+    if (getNotifs().length === 0) {
+        addNotif('🎉', 'New event near you', 'CS Night Party 2026 is happening this Friday at Trenchard Hall');
+        addNotif('❤️', '47 people are interested', 'Your event “Tech Summit UI” is trending on campus');
+        addNotif('📸', 'Photos uploaded', 'Chioma posted 3 new photos from last week’s hackathon');
+        addNotif('📊', 'Weekly digest', 'This week: 12 events, 340 RSVPs across campus');
+    }
+})();
+
+/* ──────────── Restore theme + auto night mode ──────────── */
+function applyTheme() {
+    const saved = localStorage.getItem('cp_theme');
+    if (saved === 'light') {
+        document.documentElement.classList.add('light-mode');
+        document.documentElement.classList.remove('dark-mode');
+    } else if (saved === 'dark') {
+        document.documentElement.classList.add('dark-mode');
+        document.documentElement.classList.remove('light-mode');
+    } else {
+        // Auto: dark between 7pm (19:00) and 6am (06:00)
+        const hr = new Date().getHours();
+        const isNight = hr >= 19 || hr < 6;
+        document.documentElement.classList.toggle('dark-mode', isNight);
+        document.documentElement.classList.toggle('light-mode', !isNight);
+    }
+}
+applyTheme();
+// Re-check every minute in case the app is left open across 7pm
+setInterval(applyTheme, 60000);
 
 /* ──────────── DOM refs ──────────── */
 const appEl   = document.getElementById('app');
@@ -51,6 +163,7 @@ const bottomNav    = document.getElementById('bottom-nav');
 let currentView = 'feed';
 let activeCategory = 'All';
 let searchQuery = '';
+let editingEventId = null;
 
 /* ──────────── Init ──────────── */
 function init() {
@@ -70,12 +183,18 @@ function init() {
     modalClose?.addEventListener('click', closeModal);
     modalOverlay?.addEventListener('click', e => { if (e.target === modalOverlay) closeModal(); });
 
+    // Notification bell
+    const notifBell = document.getElementById('notif-bell');
+    notifBell?.addEventListener('click', renderNotifPanel);
+    updateNotifBadge();
+
     // Bottom nav tabs
     bottomNav?.querySelectorAll('.nav-tab').forEach(tab => {
         tab.addEventListener('click', () => {
             const view = tab.dataset.view;
             if (!view) return;
             if (view === 'create-event') {
+                editingEventId = null;
                 if (!state.currentUser) { navigateTo('auth-login'); return; }
             }
             navigateTo(view);
@@ -538,33 +657,79 @@ function closeModal() {
 function renderLogin() {
     appEl.innerHTML = `
         <div class="auth-page">
-            <div class="auth-logo">
-                <i class="fa-solid fa-graduation-cap"></i>
+            <div class="auth-brand">
+                <div class="auth-brand-icon"><i class="fa-solid fa-graduation-cap"></i></div>
                 <h1>CampusPulse</h1>
-                <p>Sign in to RSVP and post events</p>
+                <p>Your campus, always alive 🎉</p>
             </div>
-            <div class="form-group">
-                <label class="form-label">Campus Email</label>
-                <input type="email" id="login-email" class="form-control" placeholder="name@ui.edu.ng">
+
+            <div class="auth-card">
+                <h2 class="auth-card-title">Welcome back</h2>
+                <p class="auth-card-sub">Sign in to RSVP events and connect with campus</p>
+
+                <div class="form-group">
+                    <label class="form-label"><i class="fa-regular fa-envelope"></i> Campus Email</label>
+                    <input type="email" id="login-email" class="form-control" placeholder="name@ui.edu.ng" autocomplete="email">
+                </div>
+                <div class="form-group" style="position:relative">
+                    <label class="form-label"><i class="fa-solid fa-lock"></i> Password</label>
+                    <input type="password" id="login-pass" class="form-control" placeholder="••••••••" autocomplete="current-password">
+                    <button type="button" class="pass-toggle" id="pass-toggle"><i class="fa-regular fa-eye"></i></button>
+                </div>
+
+                <button class="btn-primary auth-btn" id="login-btn">
+                    <i class="fa-solid fa-right-to-bracket"></i> Sign In
+                </button>
+
+                <div class="auth-divider"><span>or sign in with demo account</span></div>
+
+                <div class="demo-accounts">
+                    <button class="demo-btn" data-email="adeola@ui.edu.ng" data-pass="password123">
+                        <div class="demo-avatar">A</div>
+                        <div><div class="demo-name">Adeola Williams</div><div class="demo-role">Organizer</div></div>
+                    </button>
+                    <button class="demo-btn" data-email="tobi.alade@ui.edu.ng" data-pass="password123">
+                        <div class="demo-avatar" style="background:#10b981">T</div>
+                        <div><div class="demo-name">Tobi Alade</div><div class="demo-role">Student</div></div>
+                    </button>
+                    <button class="demo-btn" data-email="chioma@ui.edu.ng" data-pass="password123">
+                        <div class="demo-avatar" style="background:#8b5cf6">C</div>
+                        <div><div class="demo-name">Chioma Okafor</div><div class="demo-role">Photographer</div></div>
+                    </button>
+                </div>
+
+                <div class="auth-switch">New to CampusPulse? <span id="go-register">Create account →</span></div>
             </div>
-            <div class="form-group">
-                <label class="form-label">Password</label>
-                <input type="password" id="login-pass" class="form-control" placeholder="••••••••">
-            </div>
-            <button class="btn-primary" id="login-btn"><i class="fa-solid fa-right-to-bracket"></i> Sign In</button>
-            <div class="auth-switch">No account? <span id="go-register">Create one</span></div>
-            <div class="auth-switch" style="margin-top:10px;font-size:0.78rem;color:var(--text-3);">Demo: adeola@ui.edu.ng / password123</div>
         </div>
     `;
+
+    // Password show/hide
+    document.getElementById('pass-toggle')?.addEventListener('click', () => {
+        const input = document.getElementById('login-pass');
+        const icon  = document.querySelector('#pass-toggle i');
+        if (input.type === 'password') { input.type = 'text'; icon.className = 'fa-regular fa-eye-slash'; }
+        else { input.type = 'password'; icon.className = 'fa-regular fa-eye'; }
+    });
+
+    // Demo account one-tap login
+    document.querySelectorAll('.demo-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.getElementById('login-email').value = btn.dataset.email;
+            document.getElementById('login-pass').value  = btn.dataset.pass;
+            document.getElementById('login-btn').click();
+        });
+    });
+
     document.getElementById('go-register')?.addEventListener('click', () => navigateTo('auth-register'));
     document.getElementById('login-btn')?.addEventListener('click', () => {
-        const email = document.getElementById('login-email').value;
-        const pass = document.getElementById('login-pass').value;
+        const email = document.getElementById('login-email').value.trim();
+        const pass  = document.getElementById('login-pass').value;
+        if (!email || !pass) { alert('Please enter your email and password.'); return; }
         showSpinner();
         setTimeout(() => {
             const res = state.login(email, pass);
             hideSpinner();
-            if (res.success) navigateTo('feed');
+            if (res.success) { showToast(`Welcome back, ${res.user.name.split(' ')[0]}! 👋`); navigateTo('feed'); }
             else alert(res.message);
         }, 400);
     });
@@ -614,43 +779,63 @@ function renderCreateEvent() {
         return;
     }
 
+    const editingEvent = editingEventId ? state.getEventById(editingEventId) : null;
+
     const tomorrow = (() => { const d = new Date(); d.setDate(d.getDate()+1); return d.toISOString().split('T')[0]; })();
     const now = new Date();
     const hh = String(now.getHours()).padStart(2,'0');
     const mm = String(now.getMinutes()).padStart(2,'0');
 
+    const timeTo24h = (t12) => {
+        if (!t12) return '';
+        const match = t12.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+        if (!match) return '';
+        let h = parseInt(match[1]);
+        const m = match[2];
+        const ampm = match[3].toUpperCase();
+        if (ampm === 'PM' && h < 12) h += 12;
+        if (ampm === 'AM' && h === 12) h = 0;
+        return `${String(h).padStart(2,'0')}:${m}`;
+    };
+
+    const timeVal = editingEvent ? timeTo24h(editingEvent.time) : `${hh}:${mm}`;
+    const optSelected = (cat) => editingEvent && editingEvent.category === cat ? 'selected' : '';
+    const previewSrc = editingEvent ? editingEvent.flyer : '';
+    const previewClass = editingEvent && editingEvent.flyer ? 'upload-preview visible' : 'upload-preview';
+    let flyerPreviewSrc = editingEvent ? editingEvent.flyer : '';
+
     appEl.innerHTML = `
         <div class="create-page">
-            <h2>Post an Event ✨</h2>
-            <p>Share what's happening on campus</p>
-            <div class="form-group"><label class="form-label">Event Title *</label><input type="text" id="ev-title" class="form-control" placeholder="e.g. CS Night Party 2026" required></div>
+            <h2>${editingEvent ? 'Edit Event 📝' : 'Post an Event ✨'}</h2>
+            <p>${editingEvent ? 'Make changes to your event' : 'Share what\'s happening on campus'}</p>
+            <div class="form-group"><label class="form-label">Event Title *</label><input type="text" id="ev-title" class="form-control" placeholder="e.g. CS Night Party 2026" value="${editingEvent ? editingEvent.title : ''}" required></div>
             <div class="form-group">
                 <label class="form-label">Category</label>
                 <select id="ev-cat" class="form-control">
-                    <option value="Parties">Party</option>
-                    <option value="Tech">Tech</option>
-                    <option value="Fellowships">Fellowship</option>
-                    <option value="Sports">Sports</option>
-                    <option value="Seminars">Seminar</option>
+                    <option value="Parties" ${optSelected('Parties')}>Party</option>
+                    <option value="Tech" ${optSelected('Tech')}>Tech</option>
+                    <option value="Fellowships" ${optSelected('Fellowships')}>Fellowship</option>
+                    <option value="Sports" ${optSelected('Sports')}>Sports</option>
+                    <option value="Seminars" ${optSelected('Seminars')}>Seminar</option>
                 </select>
             </div>
             <div class="date-time-grid">
-                <div class="form-group"><label class="form-label">Date *</label><input type="date" id="ev-date" class="form-control" value="${tomorrow}"></div>
-                <div class="form-group"><label class="form-label">Time</label><input type="time" id="ev-time" class="form-control" value="${hh}:${mm}"></div>
+                <div class="form-group"><label class="form-label">Date *</label><input type="date" id="ev-date" class="form-control" value="${editingEvent ? editingEvent.date : tomorrow}"></div>
+                <div class="form-group"><label class="form-label">Time</label><input type="time" id="ev-time" class="form-control" value="${timeVal}"></div>
             </div>
-            <div class="form-group"><label class="form-label">Venue *</label><input type="text" id="ev-venue" class="form-control" placeholder="e.g. Trenchard Hall, UI"></div>
-            <div class="form-group"><label class="form-label">Flyer URL (optional)</label><input type="url" id="ev-flyer" class="form-control" placeholder="https://..."></div>
+            <div class="form-group"><label class="form-label">Venue *</label><input type="text" id="ev-venue" class="form-control" placeholder="e.g. Trenchard Hall, UI" value="${editingEvent ? editingEvent.venue : ''}"></div>
+            <div class="form-group"><label class="form-label">Flyer URL (optional)</label><input type="url" id="ev-flyer" class="form-control" placeholder="https://..." value="${editingEvent ? editingEvent.flyer : ''}"></div>
             <div class="form-group">
                 <label class="form-label">Or Upload Flyer</label>
                 <div class="image-upload-zone" id="upload-zone">
                     <i class="fa-regular fa-image"></i>
                     <p>Tap to upload image</p>
                     <input type="file" id="ev-flyer-file" accept="image/*">
-                    <img class="upload-preview" id="flyer-preview" alt="Preview">
+                    <img class="${previewClass}" id="flyer-preview" src="${previewSrc}" alt="Preview">
                 </div>
             </div>
-            <div class="form-group"><label class="form-label">Description *</label><textarea id="ev-desc" class="form-control" rows="4" placeholder="What's this event about?" style="resize:none;"></textarea></div>
-            <button class="btn-submit" id="submit-event-btn">🚀 Post Event</button>
+            <div class="form-group"><label class="form-label">Description *</label><textarea id="ev-desc" class="form-control" rows="4" placeholder="What's this event about?" style="resize:none;">${editingEvent ? editingEvent.description : ''}</textarea></div>
+            <button class="btn-submit" id="submit-event-btn">${editingEvent ? '🚀 Save Changes' : '🚀 Post Event'}</button>
         </div>
     `;
 
@@ -663,6 +848,7 @@ function renderCreateEvent() {
             const preview = document.getElementById('flyer-preview');
             preview.src = ev.target.result;
             preview.classList.add('visible');
+            flyerPreviewSrc = ev.target.result;
         };
         reader.readAsDataURL(file);
     });
@@ -685,9 +871,26 @@ function renderCreateEvent() {
             timeFormatted = `${String(hh % 12 || 12).padStart(2,'0')}:${m} ${hh >= 12 ? 'PM' : 'AM'}`;
         }
 
-        const res = state.createEvent({ title, category, date, time: timeFormatted, venue, flyer: flyerUrl, description });
-        if (res.success) { navigateTo('feed'); }
-        else alert(res.message);
+        const payload = { title, category, date, time: timeFormatted, venue, flyer: flyerUrl || flyerPreviewSrc, description };
+
+        if (editingEvent) {
+            const res = state.updateEvent(editingEvent.id, payload);
+            if (res.success) {
+                editingEventId = null;
+                showToast('Event updated successfully!');
+                navigateTo('dashboard');
+            } else {
+                alert(res.message);
+            }
+        } else {
+            const res = state.createEvent(payload);
+            if (res.success) {
+                showToast('Event created successfully!');
+                navigateTo('feed');
+            } else {
+                alert(res.message);
+            }
+        }
     });
 }
 
@@ -973,37 +1176,183 @@ function renderProfile() {
 function renderDashboard() {
     if (!state.currentUser) { navigateTo('auth-login'); return; }
     const user = state.currentUser;
-    const events = state.getEvents().filter(ev => ev.organizerId === user.id);
+    const allEvents = state.getEvents();
+    const events = allEvents.filter(ev => ev.organizerId === user.id);
     const totalReach = events.reduce((s, ev) => s + ev.interestedCount, 0);
     const avgRSVP = events.length ? Math.round(totalReach / events.length) : 0;
+    const topEvent = events.length ? [...events].sort((a,b) => b.interestedCount - a.interestedCount)[0] : null;
+
+    // Recent activity: last 5 events across all organizers sorted by date
+    const recentActivity = [...allEvents]
+        .sort((a,b) => new Date(b.date) - new Date(a.date))
+        .slice(0, 5);
+
+    // Category breakdown
+    const catCounts = {};
+    events.forEach(ev => { catCounts[ev.category] = (catCounts[ev.category] || 0) + 1; });
+    const catBarsHTML = Object.entries(catCounts).map(([cat, count]) => {
+        const pct = Math.round((count / events.length) * 100);
+        return `
+            <div class="cat-bar-row">
+                <span class="cat-bar-label">${cat}</span>
+                <div class="cat-bar-track"><div class="cat-bar-fill" style="width:${pct}%"></div></div>
+                <span class="cat-bar-val">${count}</span>
+            </div>`;
+    }).join('');
 
     appEl.innerHTML = `
         <div class="dashboard-page">
-            <h2>Dashboard</h2>
-            <p>Your event performance overview</p>
-            <div class="stats-row">
-                <div class="stat-card"><div class="stat-val">${events.length}</div><div class="stat-lbl">Events</div></div>
-                <div class="stat-card"><div class="stat-val">${totalReach}</div><div class="stat-lbl">Total RSVPs</div></div>
-                <div class="stat-card"><div class="stat-val">${avgRSVP}</div><div class="stat-lbl">Avg RSVPs</div></div>
+
+            <!-- Header -->
+            <div class="dash-header">
+                <div>
+                    <h2>👋 Hey, ${user.name.split(' ')[0]}</h2>
+                    <p class="dash-subtitle">Here's how your events are doing</p>
+                </div>
+                <button class="dash-post-btn" id="dash-create-btn">+ Post Event</button>
             </div>
-            <div class="profile-section-title" style="margin-bottom:10px;">Your Events</div>
+
+            <!-- Stat cards -->
+            <div class="stats-row">
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fa-solid fa-calendar-check"></i></div>
+                    <div class="stat-val">${events.length}</div>
+                    <div class="stat-lbl">Total Events</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon" style="background:rgba(244,63,94,0.12);color:#f43f5e"><i class="fa-solid fa-heart"></i></div>
+                    <div class="stat-val">${totalReach}</div>
+                    <div class="stat-lbl">Total RSVPs</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon" style="background:rgba(16,185,129,0.12);color:#10b981"><i class="fa-solid fa-chart-line"></i></div>
+                    <div class="stat-val">${avgRSVP}</div>
+                    <div class="stat-lbl">Avg RSVPs</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon" style="background:rgba(139,92,246,0.12);color:#8b5cf6"><i class="fa-solid fa-fire"></i></div>
+                    <div class="stat-val">${topEvent ? topEvent.interestedCount : 0}</div>
+                    <div class="stat-lbl">Best Event</div>
+                </div>
+            </div>
+
+            <!-- Top event spotlight -->
+            ${topEvent ? `
+            <div class="dash-section-title">🏆 Top Performing Event</div>
+            <div class="dash-spotlight" data-id="${topEvent.id}">
+                <img src="${topEvent.flyer}" alt="" class="dash-spotlight-img">
+                <div class="dash-spotlight-body">
+                    <span class="dash-spotlight-badge">${topEvent.category}</span>
+                    <div class="dash-spotlight-title">${topEvent.title}</div>
+                    <div class="dash-spotlight-meta">
+                        <i class="fa-regular fa-calendar"></i>
+                        ${new Date(topEvent.date+'T00:00:00').toLocaleDateString('en-NG',{weekday:'short',month:'short',day:'numeric'})}
+                    </div>
+                    <div class="dash-spotlight-reach">
+                        <i class="fa-solid fa-heart" style="color:#f43f5e"></i> ${topEvent.interestedCount} people interested
+                    </div>
+                </div>
+            </div>` : ''}
+
+            <!-- Category breakdown -->
+            ${catBarsHTML ? `
+            <div class="dash-section-title">📊 Events by Category</div>
+            <div class="dash-card">${catBarsHTML}</div>` : ''}
+
+            <!-- All your events table -->
+            <div class="dash-section-title" style="margin-top:24px;">📋 All Your Events</div>
             ${events.length ? `
             <div class="dash-event-list">
                 ${events.map(ev => `
-                    <div class="dash-event-item" data-id="${ev.id}" style="cursor:pointer;">
-                        <div style="flex:1">
+                    <div class="dash-event-item" data-id="${ev.id}">
+                        <img src="${ev.flyer}" class="dash-event-thumb" alt="">
+                        <div style="flex:1;min-width:0">
                             <div class="d-title">${ev.title}</div>
-                            <div class="d-meta">${new Date(ev.date+'T00:00:00').toLocaleDateString('en-NG',{month:'short',day:'numeric',year:'numeric'})} · ${ev.category}</div>
+                            <div class="d-meta">
+                                <i class="fa-regular fa-calendar"></i>
+                                ${new Date(ev.date+'T00:00:00').toLocaleDateString('en-NG',{month:'short',day:'numeric',year:'numeric'})}
+                                &middot; ${ev.category}
+                            </div>
                         </div>
-                        <span class="d-count">${ev.interestedCount} ❤️</span>
+                        <div class="dash-event-actions" style="display:flex; gap:6px; margin-right:8px;">
+                            <button class="icon-btn edit-event-btn" data-id="${ev.id}" style="width:30px; height:30px; font-size:0.75rem; border-radius:50%; background:var(--bg-elevated); border:1px solid var(--border); color:var(--text-2); cursor:pointer;" title="Edit Event">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            <button class="icon-btn delete-event-btn" data-id="${ev.id}" style="width:30px; height:30px; font-size:0.75rem; border-radius:50%; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.2); color:#ef4444; cursor:pointer;" title="Delete Event">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                        <div class="dash-event-stats">
+                            <span class="d-count">${ev.interestedCount}</span>
+                            <span class="d-count-lbl">RSVPs</span>
+                        </div>
                     </div>`).join('')}
-            </div>` : `<div class="empty-state"><i class="fa-solid fa-calendar-xmark"></i><p>You haven't created any events yet.</p></div>`}
-            <button class="btn-submit" id="dash-create-btn" style="margin-top:20px;">+ Post New Event</button>
+            </div>` : `
+            <div class="empty-state" style="padding:30px 0">
+                <i class="fa-solid fa-calendar-xmark"></i>
+                <p>No events yet. Post your first one!</p>
+            </div>`}
+
+            <!-- Campus activity feed -->
+            <div class="dash-section-title" style="margin-top:24px;">🌍 Live Campus Activity</div>
+            <div class="dash-card" style="padding:0;overflow:hidden;">
+                ${recentActivity.map((ev, i) => `
+                <div class="activity-row" ${i > 0 ? 'style="border-top:1px solid var(--border)"' : ''}>
+                    <div class="activity-dot"></div>
+                    <div style="flex:1;min-width:0">
+                        <div class="activity-text"><strong>${ev.organizer}</strong> posted <em>${ev.title}</em></div>
+                        <div class="activity-time">${ev.category} &middot; ${new Date(ev.date+'T00:00:00').toLocaleDateString('en-NG',{month:'short',day:'numeric'})}</div>
+                    </div>
+                    <span class="activity-badge">${ev.interestedCount} ❤️</span>
+                </div>`).join('')}
+            </div>
+
+            <!-- Quick actions -->
+            <div class="dash-section-title" style="margin-top:24px;">⚡ Quick Actions</div>
+            <div class="dash-quick-actions">
+                <button class="dash-qa-btn" id="qa-post"><i class="fa-solid fa-plus"></i> New Event</button>
+                <button class="dash-qa-btn" id="qa-feed"><i class="fa-solid fa-house"></i> View Feed</button>
+                <button class="dash-qa-btn" id="qa-map"><i class="fa-solid fa-map"></i> Campus Map</button>
+                <button class="dash-qa-btn" id="qa-profile"><i class="fa-solid fa-user"></i> My Profile</button>
+            </div>
+
         </div>
     `;
-    document.getElementById('dash-create-btn')?.addEventListener('click', () => navigateTo('create-event'));
+
+    document.getElementById('dash-create-btn')?.addEventListener('click', () => { editingEventId = null; navigateTo('create-event'); });
+    document.getElementById('qa-post')?.addEventListener('click', () => { editingEventId = null; navigateTo('create-event'); });
+    document.getElementById('qa-feed')?.addEventListener('click', () => navigateTo('feed'));
+    document.getElementById('qa-map')?.addEventListener('click', () => navigateTo('map'));
+    document.getElementById('qa-profile')?.addEventListener('click', () => navigateTo('profile'));
+    document.getElementById('dash-spotlight')?.addEventListener('click', () => topEvent && openModal(topEvent.id));
+    document.querySelector('.dash-spotlight')?.addEventListener('click', function() { openModal(this.dataset.id); });
+    
     document.querySelectorAll('.dash-event-item[data-id]').forEach(item => {
         item.addEventListener('click', () => openModal(item.dataset.id));
+    });
+
+    document.querySelectorAll('.edit-event-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+            e.stopPropagation();
+            editingEventId = btn.dataset.id;
+            navigateTo('create-event');
+        });
+    });
+
+    document.querySelectorAll('.delete-event-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+            e.stopPropagation();
+            const id = btn.dataset.id;
+            if (confirm('Are you sure you want to delete this event?')) {
+                const res = state.deleteEvent(id);
+                if (res.success) {
+                    showToast('Event deleted successfully');
+                    renderDashboard();
+                } else {
+                    alert(res.message);
+                }
+            }
+        });
     });
 }
 

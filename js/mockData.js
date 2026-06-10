@@ -6,7 +6,7 @@ const INITIAL_EVENTS = [
         title: "UI Tech Summit 2026: The Next Wave",
         category: "Tech",
         organizer: "UI Tech Club",
-        organizerId: "org_1",
+        organizerId: "std_4",
         date: "2026-06-15",
         time: "09:00 AM",
         venue: "Lander Hall Conference Centre, UI",
@@ -84,6 +84,48 @@ const INITIAL_EVENTS = [
         flyer: "https://images.unsplash.com/photo-1465847899084-d164df4dedc6?w=800&auto=format&fit=crop&q=80",
         interestedCount: 180,
         interestedUsers: ["std_3", "std_4"]
+    },
+    {
+        id: "ev_7",
+        title: "UI Career & Internship Fair 2026",
+        category: "Seminars",
+        organizer: "Adeola (Career Office)",
+        organizerId: "org_adeola",
+        date: "2026-06-16",
+        time: "10:00 AM",
+        venue: "Trenchard Hall, UI",
+        description: "Connect with over 50 leading companies in Nigeria hiring for internship and full-time roles. Bring your CV/resume and dress professionally. Mock interviews and resume reviews available.",
+        flyer: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&auto=format&fit=crop&q=80",
+        interestedCount: 215,
+        interestedUsers: ["std_1", "std_2", "std_3"]
+    },
+    {
+        id: "ev_8",
+        title: "Mellanby Hall Dinner & Awards Night",
+        category: "Parties",
+        organizer: "Adeola (Mellanby Council)",
+        organizerId: "org_adeola",
+        date: "2026-06-28",
+        time: "06:00 PM",
+        venue: "Mellanby Hall Dining Hall, UI",
+        description: "An evening of elegance, fine dining, and recognition. Celebrating outstanding Mellanbites and their contributions to the hall and campus community. Dress code: Formal/Black Tie.",
+        flyer: "https://images.unsplash.com/photo-1465847899084-d164df4dedc6?w=800&auto=format&fit=crop&q=80",
+        interestedCount: 145,
+        interestedUsers: ["std_1", "std_3"]
+    },
+    {
+        id: "ev_9",
+        title: "Fintech Masterclass: Building Payment APIs",
+        category: "Tech",
+        organizer: "Adeola (Fintech Club)",
+        organizerId: "org_adeola",
+        date: "2026-06-22",
+        time: "02:00 PM",
+        venue: "Computer Science Dept Auditorium, UI",
+        description: "Hands-on workshop on building and integrating modern payment APIs (Paystack, Flutterwave) in Web apps. Bring your laptops. Basic programming knowledge required.",
+        flyer: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=800&auto=format&fit=crop&q=80",
+        interestedCount: 92,
+        interestedUsers: ["std_2", "std_4"]
     }
 ];
 
@@ -144,8 +186,16 @@ const INITIAL_USERS = [
     }
 ];
 
-// Seed to LocalStorage if empty
+// Seed to LocalStorage if empty or version mismatch
 function seedDatabase() {
+    const SEED_VERSION = "campuspulse_seed_v4";
+    if (localStorage.getItem("campuspulse_seed_ver") !== SEED_VERSION) {
+        localStorage.removeItem("campusconnect_events");
+        localStorage.removeItem("campusconnect_users");
+        localStorage.setItem("campuspulse_seed_ver", SEED_VERSION);
+        console.log('[CampusPulse] Force database reseed.');
+    }
+
     if (!localStorage.getItem("campusconnect_events")) {
         localStorage.setItem("campusconnect_events", JSON.stringify(INITIAL_EVENTS));
         console.log('[CampusPulse] Events seeded.');

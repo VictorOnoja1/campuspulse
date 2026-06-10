@@ -151,6 +151,51 @@ class CampusConnectState {
         return { success: true, event: newEvent };
     }
 
+    deleteEvent(id) {
+        if (!this.currentUser || (this.currentUser.role !== 'organizer' && this.currentUser.role !== 'photographer')) {
+            return { success: false, message: "Unauthorized. Only organizers can delete events." };
+        }
+        let events = this.getEvents();
+        const event = events.find(ev => ev.id === id);
+        if (!event) return { success: false, message: "Event not found." };
+        if (event.organizerId !== this.currentUser.id) {
+            return { success: false, message: "You can only delete your own events." };
+        }
+        events = events.filter(ev => ev.id !== id);
+        this.saveEvents(events);
+        this.notify();
+        return { success: true };
+    }
+
+    updateEvent(id, eventData) {
+        if (!this.currentUser || (this.currentUser.role !== 'organizer' && this.currentUser.role !== 'photographer')) {
+            return { success: false, message: "Unauthorized. Only organizers can edit events." };
+        }
+        const events = this.getEvents();
+        const eventIndex = events.findIndex(ev => ev.id === id);
+        if (eventIndex === -1) return { success: false, message: "Event not found." };
+        
+        const event = events[eventIndex];
+        if (event.organizerId !== this.currentUser.id) {
+            return { success: false, message: "You can only edit your own events." };
+        }
+
+        events[eventIndex] = {
+            ...event,
+            title: eventData.title,
+            category: eventData.category,
+            date: eventData.date,
+            time: eventData.time,
+            venue: eventData.venue,
+            flyer: eventData.flyer || event.flyer,
+            description: eventData.description
+        };
+
+        this.saveEvents(events);
+        this.notify();
+        return { success: true, event: events[eventIndex] };
+    }
+
     // Toggle interested status
     toggleInterested(eventId) {
         if (!this.currentUser) {
